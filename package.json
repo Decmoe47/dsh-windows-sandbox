@@ -1,0 +1,40 @@
+{
+  "name": "dsh-windows-sandbox",
+  "version": "0.1.0",
+  "description": "Windows MXC sandbox provider for DeepSeek Harness",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Decmoe47/dsh-windows-sandbox.git"
+  },
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "dsh-windows-sandbox": "./scripts/doctor.js"
+  },
+  "files": ["index.js", "backend.js", "cordis.patch.yml", "bin/*.exe", "scripts/doctor.js", "LICENSE", "NOTICE", "licenses", "README.md", "README.en.md"],
+  "scripts": {
+    "build": "node scripts/build.js",
+    "doctor": "node scripts/doctor.js",
+    "test": "node --test test/backend.test.js",
+    "test:windows": "node --test test/windows.test.js",
+    "test:dsh": "node test/dsh-host.mjs",
+    "prepack": "node scripts/require-runner.js"
+  },
+  "engines": {
+    "node": ">=22",
+    "dsh": "0.2.2-rc.5"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-sandbox": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-sandbox-local": "0.2.2-rc.5",
+    "@deepseek-ai/schemastery": "^3.19.0"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml", "platforms": ["win32"] }
+  }
+}

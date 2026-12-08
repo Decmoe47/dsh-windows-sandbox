@@ -1,0 +1,12 @@
+# The shipped desktop and CLI profiles use the root sandbox row.
+- id: sandbox
+  name: '@deepseek-ai/dsh-sandbox-local'
+  disabled: !!js process.platform === 'win32'
+
+- insert:
+    - id: windows-sandbox
+      name: dsh-windows-sandbox
+      disabled: !!js process.platform !== 'win32'
+      config:
+        backend: mxc
+        debug: false

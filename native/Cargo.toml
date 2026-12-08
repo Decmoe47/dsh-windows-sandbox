@@ -1,0 +1,17 @@
+[package]
+name = "dsh-windows-sandbox-runner"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[target.'cfg(windows)'.dependencies]
+anyhow = "1"
+mxc-sdk = { git = "https://github.com/microsoft/mxc", rev = "c66201839d63cae2239db5e92f1f1d6076cf5181" }
+tracelogging = "=1.2.3"
+tempfile = "3"
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_System_WindowsProgramming",
+] }
