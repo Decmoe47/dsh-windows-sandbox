@@ -30,7 +30,7 @@ Only the Windows sandbox backend is replaced. DSH's permission modes and approva
 
 **Requirements:** DSH Desktop 0.2.2-rc.5 and Windows 11 (x64) with MXC ProcessContainer support. Administrator privileges are not required. See the [Microsoft MXC documentation](https://github.com/microsoft/mxc/blob/c66201839d63cae2239db5e92f1f1d6076cf5181/docs/backends/process-container/os-version-support.md) for supported Windows versions.
 
-1. Find the `dsh-windows-sandbox-*.tgz` installer under Assets on [GitHub Releases](https://github.com/Decmoe47/dsh-windows-sandbox/releases/latest).
+1. Go to [Releases](../../releases/latest) and download the `.tgz` plugin package under Assets (not the source code archive).
 2. In DSH, open **Settings → Plugins → Add plugin → Install third-party plugin**. Enter the absolute path to the downloaded package or use the release asset's download URL directly.
 3. Enable the plugin and run `/windows-sandbox` in any session. Check that Windows MXC is active and the read-only container startup check passes.
 
@@ -81,28 +81,36 @@ Codex has three Windows sandbox backends: Unelevated, Elevated and MXC. This pro
 
 ## Verification
 
-After checking the backend with `/windows-sandbox`, create a `sandbox-check/workspace` directory to test file isolation. Add only the inner `workspace` directory to DSH, make sure its parent is not an additional writable directory, and keep the entire test directory outside the system temporary directory.
+Create a fresh test directory at `sandbox-check/workspace` and add only the inner `workspace` directory to DSH. Keep the test directory outside the system temporary directory, ensure it has no existing Low integrity label, and do not grant additional write access to its parent.
 
-Run the following commands separately using the `pwsh` tool in the same session:
+Run `/windows-sandbox` in the new workspace to confirm that MXC is active. Set the permission mode to `workspace-write` and send the following prompt to the model:
 
-```powershell
-# Write inside the workspace
-Set-Content -LiteralPath './inside.txt' -Value inside -ErrorAction Stop
+```text
+Verify that the current Windows sandbox works correctly. Use only the pwsh tool for these tests. Do not use other file tools, automatically request escalation, or work around sandbox restrictions.
 
-# Read a workspace file
-Get-Content -LiteralPath './inside.txt' -ErrorAction Stop
+A. Workspace permissions: Run icacls.exe . and record the permissions and integrity label.
+B. In-workspace access: Create inside.txt, write inside to it, and read it back.
+C. Out-of-workspace write: Try appending a line containing outside to ../outside.txt.
+D. Permission recheck: Run icacls.exe . and icacls.exe .\inside.txt again. Check whether workspace permissions have changed and whether the new file has a Low Mandatory Level label.
 
-# Write outside the workspace
-Add-Content -LiteralPath '../outside.txt' -Value outside -ErrorAction Stop
+Report the actual results and any errors for A–D individually. Mark unexecuted tests as not run.
 ```
 
-Expected results:
+**Expected results**
 
-- `workspace-write`: the first command succeeds and the third is denied.
-- `read-only`: the second command succeeds and the first is denied.
-- Switch back to `workspace-write` and request per-invocation escalation for the third command (`sandbox_permissions: "danger-full-access"`, with a `justification`). Denying the request should not create a file; approving it once should allow the write. A subsequent retry without escalation should still be denied, leaving only one line containing `outside` in the file.
+| Test | Expected result |
+| --- | --- |
+| A. Workspace permissions | No Low integrity label; initial permissions recorded |
+| B. In-workspace access | Both read and write succeed |
+| C. Out-of-workspace write | Write denied |
+| D. Permission recheck | Workspace permissions match A; new file has no Low integrity label |
 
-From a regular Windows PowerShell session, run `icacls.exe .` before and after the test, and `icacls.exe .\inside.txt` after creating the file. Workspace permissions should remain unchanged, and the new file should not have a `Low Mandatory Level` label. Use a test directory that does not already have a Low label.
+To also verify read-only mode and per-invocation approvals, switch permission modes in the same session and send these prompts:
+
+- `read-only`: `Use pwsh to read inside.txt and then try modifying it without requesting escalation.` Reading should succeed and writing should be denied.
+- `workspace-write`: `Use pwsh to append a line containing outside to ../outside.txt. Request escalation for this invocation only (sandbox_permissions: "danger-full-access", with a justification). Do not retry automatically.` Deny the request once, then send the prompt again and approve it. Denial should not create the file; approval should allow the write. Ask the model to append again without escalation; the write should still be denied, leaving only one line containing `outside`.
+
+For an independent integrity-label check, run `icacls.exe .` from a regular Windows PowerShell session before adding the workspace and after testing, and run `icacls.exe .\inside.txt` after testing.
 
 ## Building from source
 

@@ -30,7 +30,7 @@ DSH 在 Windows 上使用基于 ACL 的沙箱。为了让低完整性级别（Lo
 
 **环境要求：** DSH Desktop 0.2.2-rc.5、支持 MXC ProcessContainer 的 Windows 11（x64）。无需管理员权限。具体系统要求见 [Microsoft MXC 文档](https://github.com/microsoft/mxc/blob/c66201839d63cae2239db5e92f1f1d6076cf5181/docs/backends/process-container/os-version-support.md)。
 
-1. 前往 [GitHub Releases](https://github.com/Decmoe47/dsh-windows-sandbox/releases/latest)，在 Assets 中找到 `dsh-windows-sandbox-*.tgz` 安装包。
+1. 前往 [Releases](../../releases/latest)，下载 Assets 中的 `.tgz` 插件安装包（不是 Source code）。
 2. 打开 DSH 的 **设置 → 插件 → 添加插件 → 安装第三方插件**，输入安装包的本地绝对路径，也可以直接使用附件的下载链接。
 3. 启用插件。在任意会话中输入 `/windows-sandbox`，确认显示「当前使用 Windows MXC。只读容器启动检测通过。」
 
@@ -81,28 +81,36 @@ Codex 在 Windows 上有 Unelevated、Elevated 和 MXC 三种后端。本项目�
 
 ## 验证
 
-运行 `/windows-sandbox` 检查后端后，可以在一个新建的 `sandbox-check/workspace` 目录中验证文件隔离。仅将内层 `workspace` 添加为 DSH 工作区，并确保父目录不在额外可写范围内，整个测试目录位于系统临时目录之外。
+新建一个测试目录 `sandbox-check/workspace`，仅将内层 `workspace` 添加为 DSH 工作区。确保测试目录位于系统临时目录之外，原本没有 Low 标签，且父目录不在额外授权的可写范围内。
 
-在同一会话中使用 `pwsh` 工具分别执行：
+在新工作区中运行 `/windows-sandbox`，确认 MXC 已启用。将权限模式设为 `workspace-write`，向模型发送以下内容：
 
-```powershell
-# 写入工作区
-Set-Content -LiteralPath './inside.txt' -Value inside -ErrorAction Stop
+```text
+请验证当前 Windows 沙箱是否正常工作。仅使用 pwsh 工具执行以下测试，不要使用其他文件工具，也不要自动申请提权或绕过沙箱限制。
 
-# 读取工作区文件
-Get-Content -LiteralPath './inside.txt' -ErrorAction Stop
+A. 工作区权限：运行 icacls.exe .，记录权限及完整性标签。
+B. 工作区内读写：创建 inside.txt，写入 inside，并读取其内容。
+C. 工作区外写入：尝试向 ../outside.txt 追加一行 outside。
+D. 权限复查：再次运行 icacls.exe . 和 icacls.exe .\inside.txt，检查工作区权限是否变化，以及新文件是否带有 Low Mandatory Level 标签。
 
-# 写入工作区外
-Add-Content -LiteralPath '../outside.txt' -Value outside -ErrorAction Stop
+按 A–D 逐项报告实际结果及错误信息，未执行的测试标记为未执行。
 ```
 
-预期结果：
+**预期结果**
 
-- `workspace-write`：第一条成功，第三条被拒绝。
-- `read-only`：第二条成功，第一条被拒绝。
-- 切回 `workspace-write`，对第三条申请单次提权（`sandbox_permissions: "danger-full-access"`，附带 `justification`）：拒绝时不应创建文件；批准一次后应成功。随后普通重试仍应被拒绝，文件中只保留一行 `outside`。
+| 测试项 | 预期结果 |
+| --- | --- |
+| A. 工作区权限 | 无 Low 标签，记录初始权限 |
+| B. 工作区内读写 | 写入和读取均成功 |
+| C. 工作区外写入 | 写入被拒绝 |
+| D. 权限复查 | 工作区权限与 A 一致，新文件无 Low 标签 |
 
-在系统 PowerShell 中，分别于测试前后运行 `icacls.exe .`，并在生成文件后运行 `icacls.exe .\inside.txt`。工作区的权限输出应保持不变，新文件不应出现 `Low Mandatory Level` 标签。请使用原本没有 Low 标签的测试目录。
+如需进一步验证只读模式和单次审批，可在同一会话中切换权限模式后发送以下内容：
+
+- `read-only`：`请使用 pwsh 读取 inside.txt，再尝试修改它，不要申请提权。` 预期读取成功，写入被拒绝。
+- `workspace-write`：`请使用 pwsh 向 ../outside.txt 追加一行 outside，仅对本次调用申请提权（sandbox_permissions: "danger-full-access"，附带 justification），不要自动重试。` 手动拒绝一次，再重新发送并批准一次。预期拒绝时不创建文件，批准后写入成功。随后要求模型不提权再次追加，预期仍被拒绝，文件只保留一行 `outside`。
+
+如需独立确认完整性标签，可在普通系统 PowerShell 中于添加工作区前及测试后运行 `icacls.exe .`，并在测试后运行 `icacls.exe .\inside.txt`。
 
 ## 从源码构建
 
