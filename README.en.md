@@ -28,7 +28,7 @@ Only the Windows sandbox backend is replaced. DSH's permission modes and approva
 
 ## Installation
 
-**Requirements:** DSH Desktop 0.2.2-rc.5 and Windows 11 (x64) with MXC ProcessContainer support. Administrator privileges are not required. See the [Microsoft MXC documentation](https://github.com/microsoft/mxc/blob/c66201839d63cae2239db5e92f1f1d6076cf5181/docs/backends/process-container/os-version-support.md) for supported Windows versions.
+**Requirements:** DSH Desktop 0.2.2-rc.5 or 0.3.0-rc.2 and Windows 11 (x64) with MXC ProcessContainer support. Administrator privileges are not required. See the [Microsoft MXC documentation](https://github.com/microsoft/mxc/blob/c66201839d63cae2239db5e92f1f1d6076cf5181/docs/backends/process-container/os-version-support.md) for supported Windows versions.
 
 1. Go to [Releases](../../releases/latest) and download the `.tgz` plugin package under Assets (not the source code archive).
 2. In DSH, open **Settings → Plugins → Add plugin → Install third-party plugin**. Enter the absolute path to the downloaded package or use the release asset's download URL directly.

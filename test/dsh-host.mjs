@@ -24,12 +24,28 @@ async function checkProfile(archive, fixture, packageFile) {
   mkdirSync(workspace)
   const outside = join(fixture, 'outside')
   mkdirSync(outside)
+  const splitSessions = existsSync(join(app, 'dsh-session-store', 'package.json'))
+  const { ArraySessionData } = splitSessions ? await load('dsh-session-data') : {}
+  const { buildSessionHeader } = await load('dsh-session')
+  function createSession(host, cwd) {
+    if (!splitSessions) return host.sessions.create(undefined, { meta: { cwd } })
+    const header = buildSessionHeader(crypto.randomUUID(), { cwd })
+    const data = new ArraySessionData({ header, events: [], inheritedEventCount: 0 }, host.sessionData)
+    const session = host.sessions.prepare(data, { mode: 'write' })
+    host.sessions.enter(session)
+    host.sessions.announce(session)
+    return session
+  }
   const nodeFixture = [
     { id: 'sandbox', name: '@deepseek-ai/dsh-sandbox-local' },
     { id: 'sandbox-policy', name: '@deepseek-ai/dsh-sandbox-policy', config: { workspaceRoot: workspace, mode: 'workspace-write' } },
     { id: 'subprocess', name: '@deepseek-ai/dsh-subprocess-local' },
     { id: 'pwsh', name: '@deepseek-ai/dsh-pwsh-sandbox' },
-    { id: 'sessions', name: '@deepseek-ai/dsh-session' },
+    ...(splitSessions ? [
+      { id: 'session-data', name: '@deepseek-ai/dsh-session-data-persisted' },
+      { id: 'sessions', name: '@deepseek-ai/dsh-session-store' },
+      { id: 'tool-registry', name: '@deepseek-ai/dsh-tool-registry-native' },
+    ] : [{ id: 'sessions', name: '@deepseek-ai/dsh-session' }]),
     { id: 'session-projections', name: '@deepseek-ai/dsh-session-projection' },
     { id: 'approval', name: '@deepseek-ai/dsh-user-approval' },
     { id: 'fs', name: '@deepseek-ai/dsh-fs-sandbox' },
@@ -67,7 +83,7 @@ async function checkProfile(archive, fixture, packageFile) {
     assert.equal(emit.exitCode, 0)
     assert.ok(existsSync(join(workspace, 'local.txt')))
 
-    const session = ctx.sessions.create(undefined, { meta: { cwd: workspace } })
+    const session = createSession(ctx, workspace)
     session.append('turn/start', { turn: 1 })
     const agent = { ctx, session }
     let answer = 'rejected'
@@ -87,7 +103,7 @@ async function checkProfile(archive, fixture, packageFile) {
     const status = await ctx.commands.execute(agent, '/windows-sandbox', [], toolContext.signal)
     assert.equal(status?.result.kind, 'success', status?.result.text)
 
-    const peer = { ctx, session: ctx.sessions.create(undefined, { meta: { cwd: outside } }) }
+    const peer = { ctx, session: createSession(ctx, outside) }
     const simultaneous = await Promise.all([
       pwsh.execute({ ...toolArgs, command: "[IO.File]::WriteAllText('parallel.txt', 'first')" }, toolContext),
       pwsh.execute({ ...toolArgs, workdir: outside, command: "[IO.File]::WriteAllText('parallel.txt', 'second')" }, { ...toolContext, agent: peer }),
@@ -207,7 +223,7 @@ async function checkProfile(archive, fixture, packageFile) {
       for (let attempt = 0; attempt < 100 && row()?.fiber?.state !== activeFiberState; attempt++) await delay(20)
       assert.equal(row()?.fiber?.state, activeFiberState, 'replacement row should activate while the outgoing provider is still registered')
       assert.equal(disabled.reflect.get('sandbox', false).constructor.name, 'LocalSandboxProvider')
-      const agent = { ctx: disabled, session: disabled.sessions.create() }
+      const agent = { ctx: disabled, session: createSession(disabled, workspace) }
       const status = await disabled.commands.execute(agent, '/windows-sandbox', [], new AbortController().signal)
       assert.match(status?.result.text, /重新启动 DSH/)
     } finally {
