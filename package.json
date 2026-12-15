@@ -1,6 +1,6 @@
 {
   "name": "dsh-windows-sandbox",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Windows MXC sandbox provider for DeepSeek Harness",
   "license": "Apache-2.0",
   "repository": {
@@ -27,11 +27,11 @@
   },
   "engines": {
     "node": ">=22",
-    "dsh": "0.2.2-rc.5"
+    "dsh": "0.2.2-rc.5 || 0.3.0-rc.2"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-sandbox": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-sandbox-local": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-sandbox": "0.2.2-rc.5 || 0.3.0-rc.2",
+    "@deepseek-ai/dsh-sandbox-local": "0.2.2-rc.5 || 0.3.0-rc.2",
     "@deepseek-ai/schemastery": "^3.19.0"
   },
   "dsh": {

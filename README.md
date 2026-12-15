@@ -28,7 +28,7 @@ DSH 在 Windows 上使用基于 ACL 的沙箱。为了让低完整性级别（Lo
 
 ## 安装
 
-**环境要求：** DSH Desktop 0.2.2-rc.5、支持 MXC ProcessContainer 的 Windows 11（x64）。无需管理员权限。具体系统要求见 [Microsoft MXC 文档](https://github.com/microsoft/mxc/blob/c66201839d63cae2239db5e92f1f1d6076cf5181/docs/backends/process-container/os-version-support.md)。
+**环境要求：** DSH Desktop 0.2.2-rc.5 或 0.3.0-rc.2、支持 MXC ProcessContainer 的 Windows 11（x64）。无需管理员权限。具体系统要求见 [Microsoft MXC 文档](https://github.com/microsoft/mxc/blob/c66201839d63cae2239db5e92f1f1d6076cf5181/docs/backends/process-container/os-version-support.md)。
 
 1. 前往 [Releases](../../releases/latest)，下载 Assets 中的 `.tgz` 插件安装包（不是 Source code）。
 2. 打开 DSH 的 **设置 → 插件 → 添加插件 → 安装第三方插件**，输入安装包的本地绝对路径，也可以直接使用附件的下载链接。
